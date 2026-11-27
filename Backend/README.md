@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Express.js-5.x-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express.js" />
   <img src="https://img.shields.io/badge/MongoDB-Mongoose-47A248?style=for-the-badge&logo=mongodb&logoColor=white" alt="MongoDB" />
   <img src="https://img.shields.io/badge/LangChain-AI-00A67E?style=for-the-badge" alt="LangChain" />
-  <img src="https://img.shields.io/badge/Mistral_AI-open--mistral--7b-FF7000?style=for-the-badge" alt="Mistral AI" />
+  <img src="https://img.shields.io/badge/Cohere-command--a--03--2025-39594D?style=for-the-badge" alt="Cohere" />
   <img src="https://img.shields.io/badge/Tavily-Search_Engine-3B82F6?style=for-the-badge" alt="Tavily AI" />
   <img src="https://img.shields.io/badge/Nodemailer-OAuth_2.0-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Nodemailer" />
 </p>
@@ -46,7 +46,7 @@ The **Perplexity Backend** is an asynchronous Express.js API service designed ar
 
 1. **Express 5.x & ESM:** Built with modern ECMAScript module imports (`"type": "module"`) and native promise-based handlers.
 2. **LangChain Tool Agents:** Uses LangChain's `createAgent` with function-calling schemas validated via **Zod**.
-3. **Dual Model Redundancy:** Employs **Mistral AI** (`open-mistral-7b`) as the primary reasoning engine, with automated fallback to **Google Gemini** (`gemini-2.5-flash-lite`).
+3. **Dual Model Redundancy:** Employs **Cohere** (`command-a-03-2025`) as the primary reasoning engine, with automated fallback to **Google Gemini** (`gemini-2.5-flash-lite`).
 4. **HTML Email Formatter:** Converts raw LLM markdown into an inline CSS-styled, responsive email document via **Marked**.
 5. **Stateful Session Storage:** Manages threads in **MongoDB** (`User`, `Chat`, and `Message` models) with automated title synthesis.
 
@@ -200,8 +200,8 @@ MONGO_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/Perplexity
 JWT_SECRET=your_jwt_secret_key_here
 
 # AI Model Configuration
-MISTRAL_API_KEY=your_mistral_api_key_here
-MISTRAL_MODEL=open-mistral-7b
+COHERE_API_KEY=your_cohere_api_key_here
+COHERE_MODEL=command-a-03-2025
 
 # Fallback AI Model
 GEMINI_API_KEY=your_gemini_api_key_here
@@ -254,5 +254,5 @@ To enable automated email delivery:
 
 ## ⚠️ Error Handling & Rate Limits
 
-- **Rate Limits (`429 Too Many Requests`):** If using Mistral's free tier, always use `MISTRAL_MODEL=open-mistral-7b`. Avoid `mistral-small-latest` on free tier keys as Mistral enforces a 0 request/min restriction on that model.
+- **Rate Limits (`429 Too Many Requests`):** Check your Cohere plan and model limits, and retry after the provider's rate-limit window.
 - **Detailed Error Reporting:** The controller checks specific error statuses from upstream AI providers and returns informative JSON responses rather than generic catch-all errors.

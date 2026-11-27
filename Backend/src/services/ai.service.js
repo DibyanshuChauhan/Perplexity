@@ -1,14 +1,14 @@
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
-import { ChatMistralAI } from "@langchain/mistralai";
+import { ChatCohere } from "@langchain/cohere";
 import { AIMessage, HumanMessage, SystemMessage, tool, createAgent } from "langchain";
 import * as z from "zod";
 import { searchInternet } from "./internet.service.js";
 import { sendEmail } from "./mail.service.js";
 import { marked } from "marked";
 
-const mistralModel = process.env.MISTRAL_API_KEY ? new ChatMistralAI({
-    model: process.env.MISTRAL_MODEL || "open-mistral-7b",
-    apiKey: process.env.MISTRAL_API_KEY
+const cohereModel = process.env.COHERE_API_KEY ? new ChatCohere({
+    model: process.env.COHERE_MODEL || "command-a-03-2025",
+    apiKey: process.env.COHERE_API_KEY
 }) : null;
 
 const geminiModel = process.env.GEMINI_API_KEY ? new ChatGoogleGenerativeAI({
@@ -98,8 +98,8 @@ const sendEmailTool = tool(
     }
 );
 
-const mistralAgent = mistralModel ? createAgent({
-    model: mistralModel,
+const cohereAgent = cohereModel ? createAgent({
+    model: cohereModel,
     tools: [ searchInternetTool, sendEmailTool ]
 }) : null;
 
@@ -132,11 +132,11 @@ export async function generateResponse(messages) {
     ];
 
     let response;
-    if (mistralAgent) {
+    if (cohereAgent) {
         try {
-            response = await mistralAgent.invoke({ messages: formattedMessages });
+            response = await cohereAgent.invoke({ messages: formattedMessages });
         } catch (primaryErr) {
-            console.warn("Mistral agent invocation failed:", primaryErr.message);
+            console.warn("Cohere agent invocation failed:", primaryErr.message);
             if (geminiAgent) {
                 console.log("Attempting fallback with Gemini...");
                 response = await geminiAgent.invoke({ messages: formattedMessages });
@@ -147,7 +147,7 @@ export async function generateResponse(messages) {
     } else if (geminiAgent) {
         response = await geminiAgent.invoke({ messages: formattedMessages });
     } else {
-        throw new Error("No AI model provider configured (MISTRAL_API_KEY or GEMINI_API_KEY).");
+        throw new Error("No AI model provider configured (COHERE_API_KEY or GEMINI_API_KEY).");
     }
 
     // Return structured text interface alongside dynamic email tracking states
@@ -164,12 +164,12 @@ export const generateChatTitle = async (message) => {
         new HumanMessage(`Generate a title for a chat conversation based on the following first message: "${message}"`)
     ];
 
-    if (mistralModel) {
+    if (cohereModel) {
         try {
-            const response = await mistralModel.invoke(promptMessages);
+            const response = await cohereModel.invoke(promptMessages);
             return response.text?.trim() || "New Chat";
         } catch (err) {
-            console.warn("Mistral title generation failed:", err.message);
+            console.warn("Cohere title generation failed:", err.message);
             if (geminiModel) {
                 try {
                     const response = await geminiModel.invoke(promptMessages);
