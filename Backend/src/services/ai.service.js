@@ -1,4 +1,3 @@
-import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { ChatCohere } from "@langchain/cohere";
 import { AIMessage, HumanMessage, SystemMessage, tool, createAgent } from "langchain";
 import * as z from "zod";
@@ -9,11 +8,6 @@ import { marked } from "marked";
 const cohereModel = process.env.COHERE_API_KEY ? new ChatCohere({
     model: process.env.COHERE_MODEL || "command-a-03-2025",
     apiKey: process.env.COHERE_API_KEY
-}) : null;
-
-const geminiModel = process.env.GEMINI_API_KEY ? new ChatGoogleGenerativeAI({
-    model: process.env.GEMINI_MODEL || "gemini-2.5-flash-lite",
-    apiKey: process.env.GEMINI_API_KEY
 }) : null;
 
 const searchInternetTool = tool(
@@ -103,11 +97,6 @@ const cohereAgent = cohereModel ? createAgent({
     tools: [ searchInternetTool, sendEmailTool ]
 }) : null;
 
-const geminiAgent = geminiModel ? createAgent({
-    model: geminiModel,
-    tools: [ searchInternetTool, sendEmailTool ]
-}) : null;
-
 export async function generateResponse(messages) {
     // Reset state variable indicator before starting a tool iteration cycle
     lastSentEmailData = null; 
@@ -131,24 +120,11 @@ export async function generateResponse(messages) {
         }).filter(Boolean)
     ];
 
-    let response;
-    if (cohereAgent) {
-        try {
-            response = await cohereAgent.invoke({ messages: formattedMessages });
-        } catch (primaryErr) {
-            console.warn("Cohere agent invocation failed:", primaryErr.message);
-            if (geminiAgent) {
-                console.log("Attempting fallback with Gemini...");
-                response = await geminiAgent.invoke({ messages: formattedMessages });
-            } else {
-                throw primaryErr;
-            }
-        }
-    } else if (geminiAgent) {
-        response = await geminiAgent.invoke({ messages: formattedMessages });
-    } else {
-        throw new Error("No AI model provider configured (COHERE_API_KEY or GEMINI_API_KEY).");
+    if (!cohereAgent) {
+        throw new Error("No AI model provider configured. Set COHERE_API_KEY in Backend/.env.");
     }
+
+    const response = await cohereAgent.invoke({ messages: formattedMessages });
 
     // Return structured text interface alongside dynamic email tracking states
     return {
@@ -164,31 +140,10 @@ export const generateChatTitle = async (message) => {
         new HumanMessage(`Generate a title for a chat conversation based on the following first message: "${message}"`)
     ];
 
-    if (cohereModel) {
-        try {
-            const response = await cohereModel.invoke(promptMessages);
-            return response.text?.trim() || "New Chat";
-        } catch (err) {
-            console.warn("Cohere title generation failed:", err.message);
-            if (geminiModel) {
-                try {
-                    const response = await geminiModel.invoke(promptMessages);
-                    return response.text?.trim() || "New Chat";
-                } catch (geminiErr) {
-                    console.error("Gemini title fallback also failed:", geminiErr.message);
-                }
-            }
-            return "New Chat";
-        }
-    } else if (geminiModel) {
-        try {
-            const response = await geminiModel.invoke(promptMessages);
-            return response.text?.trim() || "New Chat";
-        } catch (err) {
-            console.error("Gemini title generation failed:", err.message);
-            return "New Chat";
-        }
+    if (!cohereModel) {
+        throw new Error("COHERE_API_KEY is not configured.");
     }
 
-    return "New Chat";
+    const response = await cohereModel.invoke(promptMessages);
+    return response.text?.trim() || "New Chat";
 }
